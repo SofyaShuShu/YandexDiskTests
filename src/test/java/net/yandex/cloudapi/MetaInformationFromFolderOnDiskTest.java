@@ -7,7 +7,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import static org.apache.http.HttpStatus.*;
-import static org.junit.jupiter.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.SoftAssertions.assertSoftly;
 
 public class MetaInformationFromFolderOnDiskTest {
     private static String accessToken;
@@ -31,28 +32,31 @@ public class MetaInformationFromFolderOnDiskTest {
     public void folderInfoFromDiskTestWithoutFields() throws Exception {
         Response response = FolderUtils.metaInformationFromFolderOnDisk(accessToken, folder.getName(), "");
         String json = response.getBody().asString();
-        assertEquals(SC_OK, response.getStatusCode(),
-                "Ожидался код " + SC_OK + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа получения метаинформации о папке на Диске, если в запросе не указаны fields, которые нужно вернуть. Ожидался %s; ответ: %s %s",
+                        SC_OK, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_OK);
 
         JsonNode root = objectMapper.readTree(json);
-        assertAll(
-                () -> assertTrue(root.has("_embedded"), "Нет поля: _embedded"),
-                () -> assertTrue(root.has("name"), "Нет поля: name"),
-                () -> assertTrue(root.has("created"), "Нет поля: created"),
-                () -> assertTrue(root.has("modified"), "Нет поля: modified"),
-                () -> assertTrue(root.has("path"), "Нет поля: path"),
-                () -> assertTrue(root.has("type"), "Нет поля: type"),
-                () -> assertTrue(root.has("resource_id"), "Нет поля: resource_id"),
-                () -> assertTrue(root.has("revision"), "Нет поля: revision"),
-                () -> assertTrue(root.has("comment_ids"), "Нет поля: comment_ids"),
-                () -> assertTrue(root.has("exif"), "Нет поля: exif"),
-                //ресурс находится на диске, поля origin_path быть не должно
-                () -> assertFalse(root.has("origin_path"), "Обнаружено поле: origin_path, хотя ресурс не в корзине"),
-                //ресурс не опубликован, поля public_key быть не должно
-                () -> assertFalse(root.has("public_key"), "Обнаружено поле: public_key, хотя ресурс не ресурс не опубликован"),
-                () -> assertFalse(root.has("public_url"), "Обнаружено поле: public_url, хотя ресурс не ресурс не опубликован")
-        );
+        assertSoftly(softly -> {
+                softly.assertThat(root.has("name")).as("Нет поля: name").isTrue();
+                softly.assertThat(root.has("_embedded")).as("Нет поля: _embedded").isTrue();
+                softly.assertThat(root.has("created")).as("Нет поля: created").isTrue();
+                softly.assertThat(root.has("path")).as("Нет поля: path").isTrue();
+                softly.assertThat(root.has("type")).as("Нет поля: type").isTrue();
+                softly.assertThat(root.has("modified")).as("Нет поля: modified").isTrue();
+                softly.assertThat(root.has("resource_id")).as("Нет поля: resource_id").isTrue();
+                softly.assertThat(root.has("revision")).as("Нет поля: revision").isTrue();
+                softly.assertThat(root.has("comment_ids")).as("Нет поля: comment_ids").isTrue();
+                softly.assertThat(root.has("exif")).as("Нет поля: exif").isTrue();
 
+                //ресурс находится на диске, поля origin_path быть не должно
+                softly.assertThat(root.has("origin_path")).as("Обнаружено поле: origin_path, хотя ресурс не в корзине").isFalse();
+                //ресурс не опубликован, поля public_key быть не должно
+                softly.assertThat(root.has("public_key")).as("Обнаружено поле: public_key, хотя ресурс не опубликован").isFalse();
+                softly.assertThat(root.has("public_url")).as("Обнаружено поле: public_url, хотя ресурс не опубликован").isFalse();
+        });
     }
 
     @Test
@@ -60,28 +64,30 @@ public class MetaInformationFromFolderOnDiskTest {
     public void folderInfoFromDiskTestWithFields() throws Exception {
         Response response = FolderUtils.metaInformationFromFolderOnDisk(accessToken, folder.getName(), "name");
         String json = response.getBody().asString();
-        assertEquals(SC_OK, response.getStatusCode(),
-                "Ожидался код " + SC_OK + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа получения метаинформации о папке на Диске, если в запросе указано только свойство name. Ожидался %s; ответ: %s %s",
+                        SC_OK, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_OK);
 
         JsonNode root = objectMapper.readTree(json);
-        assertAll(
-                () -> assertTrue(root.has("name"), "Нет поля: name"),
-                //в ответе не должно быть никаких полей, кроме name
-                () -> assertFalse(root.has("_embedded"), "Обнаружено поле: _embedded"),
-                () -> assertFalse(root.has("created"), "Обнаружено поле: created"),
-                () -> assertFalse(root.has("modified"), "Обнаружено поле: modified"),
-                () -> assertFalse(root.has("path"), "Обнаружено поле: path"),
-                () -> assertFalse(root.has("type"), "Обнаружено поле: type"),
-                () -> assertFalse(root.has("resource_id"), "Обнаружено поле: resource_id"),
-                () -> assertFalse(root.has("revision"), "Обнаружено поле: revision"),
-                () -> assertFalse(root.has("comment_ids"), "Обнаружено поле: comment_ids"),
-                () -> assertFalse(root.has("exif"), "Обнаружено поле: exif"),
-                () -> assertFalse(root.has("origin_path"), "Обнаружено поле: origin_path, хотя ресурс не в корзине"),
-                () -> assertFalse(root.has("public_key"), "Обнаружено поле: public_key, хотя ресурс не ресурс не опубликован"),
-                () -> assertFalse(root.has("public_url"), "Обнаружено поле: public_url, хотя ресурс не ресурс не опубликован")
+        assertSoftly(softly -> {
+            softly.assertThat(root.has("name")).as("Нет поля: name").isTrue();
+            //в ответе не должно быть никаких полей, кроме name
+            softly.assertThat(root.has("_embedded")).as("Обнаружено поле: _embedded").isFalse();
+            softly.assertThat(root.has("created")).as("Обнаружено поле: created").isFalse();
+            softly.assertThat(root.has("modified")).as("Обнаружено поле: modified").isFalse();
+            softly.assertThat(root.has("path")).as("Обнаружено поле: path").isFalse();
+            softly.assertThat(root.has("type")).as("Обнаружено поле: type").isFalse();
+            softly.assertThat(root.has("resource_id")).as("Обнаружено поле: resource_id").isFalse();
+            softly.assertThat(root.has("revision")).as("Обнаружено поле: revision").isFalse();
+            softly.assertThat(root.has("comment_ids")).as("Обнаружено поле: comment_ids").isFalse();
+            softly.assertThat(root.has("exif")).as("Обнаружено поле: exif").isFalse();
 
-        );
-
+            softly.assertThat(root.has("origin_path")).as("Обнаружено поле: origin_path, хотя папка не в корзине").isFalse();
+            softly.assertThat(root.has("public_key")).as("Обнаружено поле: public_key, хотя папка не опубликована").isFalse();
+            softly.assertThat(root.has("public_url")).as("Обнаружено поле: public_url, хотя папка не опубликована").isFalse();
+        });
     }
 
     @Test
@@ -91,28 +97,35 @@ public class MetaInformationFromFolderOnDiskTest {
         FolderUtils.folderDelete(accessToken, folder.getName(), true);
 
         Response response = FolderUtils.metaInformationFromFolderOnDisk(accessToken, folder.getName(), "");
-        assertEquals(SC_NOT_FOUND, response.getStatusCode(),
-                "Ожидался код " + SC_NOT_FOUND + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
 
+            assertThat(response.getStatusCode())
+                    .as("HTTP статус ответа получения метаинформации о папке, которая отсутствует на Диске. Ожидался %s; ответ: %s %s",
+                            SC_NOT_FOUND, response.getStatusCode(), response.jsonPath().getString("message"))
+                    .isEqualTo(SC_NOT_FOUND);
     }
 
     @Test
     @DisplayName("Проверка невозможности получения информации о ресурсе без токена авторизации")
     public void folderInfoFromDiskTestWithoutAuthorization() {
          Response response = FolderUtils.metaInformationFromFolderOnDisk("", folder.getName(), "");
-        assertEquals(SC_UNAUTHORIZED, response.getStatusCode(),
-                "Ожидался код " + SC_UNAUTHORIZED + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
 
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа получения метаинформации о папке на Диске без токена авторизации. Ожидался %s; ответ: %s %s",
+                        SC_UNAUTHORIZED, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_UNAUTHORIZED);
     }
 
     @Test
     @DisplayName("Проверка невозможности получения информации о ресурсе без указания path")
     public void folderInfoFromDiskTestWithoutPath() {
         Response response = FolderUtils.metaInformationFromFolderOnDisk(accessToken, "", "");
-        assertEquals(SC_BAD_REQUEST, response.getStatusCode(),
-                "Ожидался код " + SC_BAD_REQUEST + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
 
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа получения метаинформации о папке на Диске без указания path. Ожидался %s; ответ: %s %s",
+                        SC_BAD_REQUEST, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_BAD_REQUEST);
     }
+
     @AfterEach
     @DisplayName("Постусловия для проверок получения метаинформации о папке на Диске")
     @Description("Безвозвратное удаление созданных во время теста папок")

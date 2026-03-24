@@ -5,7 +5,7 @@ import io.restassured.response.Response;
 import org.junit.jupiter.api.*;
 
 import static org.apache.http.HttpStatus.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.assertj.core.api.Assertions.assertThat;
 
 public class TestCopyFolder {
     private static String accessToken;
@@ -29,9 +29,13 @@ public class TestCopyFolder {
     @DisplayName("Проверка успешного копирования пустой папки")
     public void folderEmptyCopyTest(){
         Response response = FolderUtils.copyFolder(accessToken, folderFrom.getName(), folderTo.getName(), false);
-        assertEquals(SC_CREATED, response.getStatusCode(),
-                "Ожидался код " + SC_CREATED + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании пустой папки. Ожидался %s; ответ: %s %s",
+                        SC_CREATED, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_CREATED);
     }
+
 
     @Test
     @DisplayName("Проверка успешного копирования непустой папки")
@@ -40,8 +44,10 @@ public class TestCopyFolder {
         String subfolderName = Folder.folderRandomName(8);
         FolderUtils.subfolderCreate(accessToken, folderFrom.getName(), subfolderName);
         Response response = FolderUtils.copyFolder(accessToken, folderFrom.getName(), folderTo.getName(), false);
-        assertEquals(SC_ACCEPTED, response.getStatusCode(),
-                "Ожидался код " + SC_ACCEPTED + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании непустой папки. Ожидался %s; ответ: %s %s",
+                        SC_ACCEPTED, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_ACCEPTED);
     }
 
     @Test
@@ -51,8 +57,10 @@ public class TestCopyFolder {
         FolderUtils.folderCreate(accessToken, folderTo.getName());
 
         Response response = FolderUtils.copyFolder(accessToken, folderFrom.getName(), folderTo.getName(), false);
-        assertEquals(SC_CONFLICT, response.getStatusCode(),
-                "Ожидался код " + SC_CONFLICT + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании папки, если в целевой директории уже есть папка с таким именем без указания overwrite. Ожидался %s; ответ: %s %s",
+                        SC_CONFLICT, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_CONFLICT);
     }
 
     @Test
@@ -62,8 +70,11 @@ public class TestCopyFolder {
         FolderUtils.folderCreate(accessToken, folderTo.getName());
 
         Response response = FolderUtils.copyFolder(accessToken, folderFrom.getName(), folderTo.getName(), true);
-        assertEquals(SC_CREATED, response.getStatusCode(),
-                "Ожидался код " + SC_CREATED + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании папки, если в целевой директории уже есть папка с таким именем, но указан overwrite. Ожидался %s; ответ: %s %s",
+                        SC_CREATED, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_CREATED);
     }
 
     @Test
@@ -71,32 +82,40 @@ public class TestCopyFolder {
     public void absentFolderCopyTest(){
         String randomPath = Folder.folderRandomName(10);
         Response response = FolderUtils.copyFolder(accessToken, randomPath, folderTo.getName(), false);
-        assertEquals(SC_NOT_FOUND, response.getStatusCode(),
-                "Ожидался код " + SC_NOT_FOUND + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании несуществующей папки. Ожидался %s; ответ: %s %s",
+                        SC_NOT_FOUND, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_NOT_FOUND);
     }
 
     @Test
     @DisplayName("Проверка невозможности скопировать папку без указания пути к создаваемому ресурсу")
     public void folderCopyTestWithoutPathTo(){
         Response response = FolderUtils.copyFolder(accessToken, folderFrom.getName(), "", false);
-        assertEquals(SC_BAD_REQUEST, response.getStatusCode(),
-                "Ожидался код " + SC_BAD_REQUEST + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
-    }
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании папки без указания пути к создаваемому ресурсу. Ожидался %s; ответ: %s %s",
+                        SC_BAD_REQUEST, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_BAD_REQUEST);
+      }
 
     @Test
     @DisplayName("Проверка невозможности скопировать папку без указания токена авторизации")
     public void folderCopyTestWithoutAuthorization(){
         Response response = FolderUtils.copyFolder("", folderFrom.getName(), folderTo.getName(), false);
-        assertEquals(SC_UNAUTHORIZED, response.getStatusCode(),
-                "Ожидался код " + SC_UNAUTHORIZED + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
-    }
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании папки без указания токена авторизации. Ожидался %s; ответ: %s %s",
+                        SC_UNAUTHORIZED, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_UNAUTHORIZED);
+     }
 
     @Test
     @DisplayName("Проверка невозможности скопировать папку без указания пути к копируемому ресурсу.")
     public void folderCopyTestWithoutPathFrom(){
         Response response = FolderUtils.copyFolder(accessToken, "", folderTo.getName(), false);
-        assertEquals(SC_BAD_REQUEST, response.getStatusCode(),
-                "Ожидался код " + SC_BAD_REQUEST + ", сервер вернул код " + response.getStatusCode() + " " + response.jsonPath().getString("message"));
+        assertThat(response.getStatusCode())
+                .as("HTTP статус ответа при копировании папки без указания пути к копируемому ресурсу. Ожидался %s; ответ: %s %s",
+                        SC_BAD_REQUEST, response.getStatusCode(), response.jsonPath().getString("message"))
+                .isEqualTo(SC_BAD_REQUEST);
     }
 
     @AfterEach
